@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ProTools • All-in-One Image & PDF Suite</title>
+  <meta name="description" content="Photo→PDF · Compressor · Converter · Resizer · Rotator · EXIF Remover · Responsive, animated, client-side."/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    /* RESET & BASE */
+    * { box-sizing: border-box; margin:0; padding:0 }
+    html { font: 18px/1.5 'Inter',sans-serif; }
+    body { min-height:100vh; display:grid; grid-template-rows:auto 1fr; background:#fafafa; color:#333; }
+    img, svg { display:block; max-width:100%; }
+
+    :root {
+      --brand: #4f46e5;
+      --brand-light: #6366f1;
+      --bg: #fafafa;
+      --panel: #fff;
+      --text: #333;
+      --muted: #666;
+      --stroke: #e5e7eb;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.1);
+      --transition: 0.3s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1e1e2f;
+      --panel: #2a2a3a;
+      --text: #ddd;
+      --muted: #aaa;
+      --stroke: #3a3a4a;
+    }
+
+    body { background:var(--bg); color:var(--text); transition:background var(--transition), color var(--transition);}
+    header { background:var(--panel); box-shadow:var(--shadow); position:sticky; top:0; z-index:100; }
+    .bar { max-width:1100px; margin:auto; padding:12px 16px; display:flex; align-items:center; justify-content:space-between;}
+    .brand { font-weight:700; font-size:1.25rem; color:var(--brand); }
+    .toggle { cursor:pointer; padding:6px; border-radius:6px; background:var(--stroke); }
+    .toggle:hover { background:var(--brand-light); }
+
+    main { display:grid; grid-template-columns:240px 1fr; gap:16px; max-width:1100px; margin:24px auto; padding:0 16px;}
+    @media(max-width:800px){ main{grid-template-columns:1fr} }
+    nav { background:var(--panel); border:1px solid var(--stroke); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow);}
+    nav .tool { display:flex; align-items:center; gap:10px; padding:10px; border-radius:8px; cursor:pointer;
+                 transition:background var(--transition);}
+    nav .tool.active, nav .tool:hover { background:var(--stroke); }
+    nav svg { width:20px; height:20px; fill:var(--brand); }
+
+    section { background:var(--panel); border:1px solid var(--stroke); border-radius:var(--radius);
+              box-shadow:var(--shadow); padding:24px; position:relative; overflow:hidden;}
+    section::before { content:""; position:absolute; inset:0; background:linear-gradient(135deg, var(--brand-light)33%, transparent);
+                     opacity:0; transition:opacity var(--transition);}
+    section:hover::before { opacity:0.05; }
+    h1 { font-size:1.75rem; margin-bottom:6px; }
+    p.desc { color:var(--muted); margin-bottom:16px; }
+
+    .dropzone { border:2px dashed var(--stroke); border-radius:var(--radius); padding:32px; text-align:center;
+      cursor:pointer; transition:border-color var(--transition), background var(--transition); }
+    .dropzone.drag { border-color:var(--brand); background:rgba(99,102,241,0.1); }
+
+    .controls { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }
+    .controls .field { flex:1; min-width:120px; display:flex; flex-direction:column; }
+    .controls label { font-size:0.9rem; margin-bottom:4px; color:var(--muted);}
+    .controls input, .controls select { padding:8px 10px; border:1px solid var(--stroke); border-radius:6px;
+      background:var(--bg); color:var(--text); transition:border-color var(--transition);}
+    .controls input:focus, .controls select:focus { border-color:var(--brand); outline:none; }
+
+    .grid { display:grid; gap:16px; margin-top:24px; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); }
+    .card { background:var(--panel); border:1px solid var(--stroke); border-radius:var(--radius);
+            overflow:hidden; box-shadow:var(--shadow); transform:translateY(20px); opacity:0;
+            animation:fadeIn 0.5s forwards; }
+    .card img { width:100%; aspect-ratio:1; object-fit:cover; }
+    .card .info { padding:8px; font-size:0.85rem; color:var(--muted); display:flex; justify-content:space-between; }
+
+    .footer { display:flex; justify-content:space-between; align-items:center; margin-top:24px; }
+    .btn { padding:10px 16px; border:none; border-radius:6px; cursor:pointer; font-weight:600;
+          transition:background var(--transition), transform var(--transition);}
+    .btn.primary { background:var(--brand); color:#fff; }
+    .btn.primary:hover { background:var(--brand-light); transform:translateY(-2px); }
+    .status { color:var(--muted); font-size:0.9rem; }
+
+    @keyframes fadeIn { to { transform:translateY(0); opacity:1 } }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- HEADER -->
+  <header>
+    <div class="bar">
+      <div class="brand">ProTools</div>
+      <div class="toggle" id="themeToggle">🌓</div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <main>
+
+    <!-- NAVIGATION -->
+    <nav aria-label="Tools">
+      <div class="tool active" data-tool="pdf"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M13 2v6h6"/></svg><span>Photo → PDF</span></div>
+      <div class="tool" data-tool="compress"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8l8 8M8 16l8-8"/></svg><span>Compressor</span></div>
+      <div class="tool" data-tool="convert"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M12 8v8M8 12h8"/></svg><span>Converter</span></div>
+      <div class="tool" data-tool="resize"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8v8H8z"/></svg><span>Resizer</span></div>
+      <div class="tool" data-tool="rotate"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6h6"/></svg><span>Rotator</span></div>
+      <div class="tool" data-tool="exif"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8l8 8"/></svg><span>EXIF Remover</span></div>
+    </nav>
+
+    <!-- CONTENT PANEL -->
+    <section id="panel">
+      <h1 id="title">Photo → PDF</h1>
+      <p class="desc" id="desc">Combine your images into a single PDF — drag & drop or click to pick files.</p>
+
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden/>
+        <strong>Click or Drop Images Here</strong>
+        <p class="desc">Supported: JPG, PNG, WEBP. All in-browser, no upload.</p>
+      </label>
+
+      <div class="controls" id="controls"></div>
+      <div class="grid" id="preview"></div>
+
+      <div class="footer">
+        <div class="status" id="status">No files loaded</div>
+        <div>
+          <button class="btn" id="clear">Reset</button>
+          <button class="btn primary" id="action">Export PDF</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  // STATE
+  const state = { tool:'pdf', files:[], outputs:[], theme:'light' };
+
+  // ELEMENTS
+  const navTools = document.querySelectorAll('.tool'),
+        titleEl  = document.getElementById('title'),
+        descEl   = document.getElementById('desc'),
+        dropzone = document.getElementById('dropzone'),
+        input    = document.getElementById('fileInput'),
+        ctrls    = document.getElementById('controls'),
+        preview  = document.getElementById('preview'),
+        status   = document.getElementById('status'),
+        btnClear = document.getElementById('clear'),
+        btnAction= document.getElementById('action'),
+        themeTgl = document.getElementById('themeToggle');
+
+  // TOOL CONFIG
+  const toolbox = {
+    pdf: {
+      label: 'Photo → PDF',
+      desc: 'Combine your images into a single PDF.',
+      action: 'Export PDF',
+      controls: () => {
+        const sel = el('select', [['A4','A4'],['Letter','letter'],['Legal','legal']]);
+        ctrls.innerHTML=''; ctrls.append(field('Page Size', sel));
+        ctrls.cfg = { format: sel };
+      },
+      run: async () => {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ format: ctrls.cfg.format.value, unit:'mm' });
+        const m = 10, pw=doc.internal.pageSize.width, ph=doc.internal.pageSize.height;
+        for (let i=0; i<state.files.length; i++){
+          if(i) doc.addPage();
+          const f = state.files[i], img = await toCanvas(f.img, f.img.naturalWidth, f.img.naturalHeight,0.9);
+          const url = await toDataURL(img);
+          const w = pw - m*2, h = (f.img.naturalHeight/f.img.naturalWidth)*w;
+          doc.addImage(url,'JPEG',m,(ph-h)/2,w,h);
+        }
+        const blob = doc.output('blob'), name=`out-${Date.now()}.pdf`;
+        download(blob,name); toast('PDF ready');
+      }
+    },
+    compress: {
+      label: 'Compressor',
+      desc: 'Shrink image size with quality slider.',
+      action: 'Compress',
+      controls: () => {
+        const inp = el('input',{type:'range',min:10,max:100,value:80});
+        const lbl = el('label',{},`Quality: ${inp.value}%`);
+        inp.oninput = ()=> lbl.textContent=`Quality: ${inp.value}%`;
+        ctrls.innerHTML=''; ctrls.append(field('Quality', inp), lbl);
+[43dcd9a7-70db-4a1f-b0ae-981daa162054](https://github.com/systanon/Cardio_gym/tree/6fdc636d02b1ca0d7339df1992a3198d68caa580/slider.md?citationMarker=43dcd9a7-70db-4a1f-b0ae-981daa162054 "1")[43dcd9a7-70db-4a1f-b0ae-981daa162054](https://github.com/szerintedmi/roadmap-radar-chart/tree/45ee5f9f7a1d44100313358e369abb025b935cea/README.md?citationMarker=43dcd9a7-70db-4a1f-b0ae-981daa162054 "2")
